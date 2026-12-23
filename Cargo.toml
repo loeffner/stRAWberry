@@ -1,0 +1,27 @@
+[package]
+name = "strawberry"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+crossbeam-channel = "0.5.17"
+eframe = "0.38.0"
+turbojpeg = { version = "1.5.1", default-features = false, features = ["pkg-config"] }
+libc = "0.2"
+bytemuck = "1.25.2"
+egui = { version = "0.38", features = ["bytemuck"] }
+wl-clipboard-rs = "0.9.5"
+png = "0.18.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[build-dependencies]
+bindgen = "0.73.2"
+pkg-config = "0.3.34"
