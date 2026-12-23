@@ -11,6 +11,9 @@ nix run . -- /path/to/shoot        # or: nix build && ./result/bin/strawberry
 nix develop                        # dev shell: cargo, clippy, rust-analyzer
 ```
 
+Without a folder (or with a folder that has no raws), it starts in the built-in
+file browser. You can also drop a folder or raw file onto the window.
+
 ### Home Manager
 
 The flake exports a Home Manager module. Add the flake as an input and enable it:
@@ -27,8 +30,13 @@ The flake exports a Home Manager module. Add the flake as an input and enable it
 
 `programs.strawberry.package` overrides the package if you want a different build.
 
-Without a folder (or with a folder that has no raws), it starts in the built-in
-file browser. You can also drop a folder or raw file onto the window.
+### Colours
+
+Colours default to the Gruvbox palette of the desktop. To change them, set
+`programs.strawberry.theme` (one `#rrggbb` per option: `background`, `panel`,
+`card`, `divider`, `text`, `text_mid`, `text_dim`, `accent`, `highlight`,
+`danger`). Without Home Manager, the same `name = #rrggbb` lines can go in
+`$XDG_CONFIG_HOME/strawberry/theme`.
 
 ## Keys
 

@@ -72,6 +72,12 @@
         homeManagerModules.default = { config, lib, pkgs, ... }:
           let
             cfg = config.programs.strawberry;
+            colour = lib.types.strMatching "#[0-9a-fA-F]{6}";
+            # Each option is written as `name = #rrggbb` to the theme file.
+            themeOption = default: description: lib.mkOption {
+              type = colour;
+              inherit default description;
+            };
           in
           {
             options.programs.strawberry = {
@@ -82,10 +88,28 @@
                 defaultText = lib.literalExpression "strawberry.packages.<system>.default";
                 description = "The stRAWberry package to install.";
               };
+              theme = {
+                background = themeOption "#1d2021" "Photo area and browser body.";
+                panel = themeOption "#282828" "Status bar, footers, the scene overview header.";
+                card = themeOption "#3c3836" "Placeholders and thumbnail frames.";
+                divider = themeOption "#504945" "Separators and the stack edges behind multi-photo scenes.";
+                text = themeOption "#ebdbb2" "Primary text.";
+                text_mid = themeOption "#a89984" "Secondary labels.";
+                text_dim = themeOption "#928374" "Dimmed text: counts, hints, empty states.";
+                accent = themeOption "#458588" "Selection and folders.";
+                highlight = themeOption "#d79921" "Raw files, the current scene, messages.";
+                danger = themeOption "#fb4934" "Errors.";
+              };
             };
 
             config = lib.mkIf cfg.enable {
               home.packages = [ cfg.package ];
+
+              # Defaults are the Gruvbox palette of the desktop (mushell's
+              # config/palette.json), so the app matches it out of the box.
+              xdg.configFile."strawberry/theme".text =
+                lib.concatStringsSep "\n" (lib.mapAttrsToList (name: value: "${name} = ${value}") cfg.theme)
+                + "\n";
             };
           };
       };

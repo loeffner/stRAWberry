@@ -16,6 +16,7 @@ use eframe::egui::{
 
 use strawberry::decode::{self, Level, swaps_axes};
 use strawberry::folder::{self, Rejection};
+use strawberry::theme;
 use strawberry::scene::{self, Stamp};
 
 use crate::browser::{self, Browser, GRID_PX, TKey, Thumbs};
@@ -1081,7 +1082,7 @@ impl eframe::App for App {
 
         // ---- draw ---------------------------------------------------------
         let painter = ui.painter().clone();
-        painter.rect_filled(area, 0.0, Color32::from_gray(18));
+        painter.rect_filled(area, 0.0, theme::get().background);
         let mut sharp_shown = false;
         let mut loading = false;
         let mut shown: Option<Level> = None;
@@ -1092,7 +1093,7 @@ impl eframe::App for App {
             } else {
                 "stRAWberry\n\nPress o to open a folder (or drop one here)  ·  ? for help"
             };
-            painter.text(area.center(), Align2::CENTER_CENTER, msg, FontId::proportional(20.0), Color32::GRAY);
+            painter.text(area.center(), Align2::CENTER_CENTER, msg, FontId::proportional(20.0), theme::get().text_dim);
         } else {
             let current = self.current_slot().map(|(s, level)| (s.clone(), level));
             match current {
@@ -1126,7 +1127,7 @@ impl eframe::App for App {
                 }
                 Some((Slot::Failed(e), _)) => {
                     let msg = format!("Cannot show {}\n\n{e}", file_name(&self.files[self.cur].path));
-                    painter.text(area.center(), Align2::CENTER_CENTER, msg, FontId::proportional(16.0), Color32::LIGHT_RED);
+                    painter.text(area.center(), Align2::CENTER_CENTER, msg, FontId::proportional(16.0), theme::get().danger);
                     sharp_shown = true;
                 }
                 None => loading = true,
@@ -1232,16 +1233,16 @@ impl App {
         if self.pending_g {
             left.push_str("  g");
         }
-        painter.text(pos2(bar.left() + 8.0, bar.center().y), Align2::LEFT_CENTER, left, font.clone(), Color32::from_gray(220));
+        painter.text(pos2(bar.left() + 8.0, bar.center().y), Align2::LEFT_CENTER, left, font.clone(), theme::get().text);
 
         let mut right = String::new();
         if let Some(l) = self.last_latency {
             right.push_str(&format!("{:.0} ms   ", l.as_secs_f64() * 1000.0));
         }
         right.push_str(&format!("rejected: {}   ? help", self.rejected));
-        let right = painter.layout_no_wrap(right, font.clone(), Color32::from_gray(150));
+        let right = painter.layout_no_wrap(right, font.clone(), theme::get().text_mid);
         let right_x = bar.right() - 8.0 - right.size().x;
-        painter.galley(pos2(right_x, bar.center().y - right.size().y / 2.0), right, Color32::from_gray(150));
+        painter.galley(pos2(right_x, bar.center().y - right.size().y / 2.0), right, theme::get().text_mid);
 
         if !self.files.is_empty() {
             // JPEG | RAW switch, left of the stats.
@@ -1261,7 +1262,7 @@ impl App {
         }
 
         if let Some((m, _)) = &self.message {
-            painter.text(bar.center(), Align2::CENTER_CENTER, m, font, Color32::from_rgb(255, 200, 120));
+            painter.text(bar.center(), Align2::CENTER_CENTER, m, font, theme::get().highlight);
         }
     }
 
@@ -1367,11 +1368,11 @@ impl App {
         for (i, r) in self.scenes.list.iter().enumerate() {
             let seg = Rect::from_min_max(pos2(x(r.start) + 0.5, strip.top()), pos2((x(r.end) - 0.5).max(x(r.start) + 1.0), strip.bottom()));
             let color = if i == cur_scene {
-                Color32::from_rgb(224, 175, 104)
+                theme::get().highlight
             } else if i % 2 == 0 {
-                Color32::from_gray(95)
+                theme::get().divider
             } else {
-                Color32::from_gray(65)
+                theme::get().card
             };
             painter.rect_filled(seg, 0.0, color);
         }
@@ -1379,7 +1380,7 @@ impl App {
         painter.rect_filled(
             Rect::from_min_max(pos2(tick - 1.0, strip.top()), pos2(tick + 1.0, strip.bottom() + 3.0)),
             0.0,
-            Color32::WHITE,
+            theme::get().text,
         );
         let hit = Rect::from_min_size(strip.min, vec2(strip.width(), 12.0));
         let resp = ui.interact(hit, ui.scope_id().with("scene-strip"), egui::Sense::click());
@@ -1394,15 +1395,10 @@ impl App {
 
     /// Overview of all scenes: a card per scene with its first photo.
     fn draw_scenes(&mut self, ui: &mut egui::Ui, area: Rect) {
-        const BG: Color32 = Color32::from_rgb(24, 25, 30);
-        const DIM: Color32 = Color32::from_rgb(120, 124, 134);
-        const FG: Color32 = Color32::from_rgb(205, 208, 214);
-        const SEL: Color32 = Color32::from_rgb(122, 162, 247);
-        const CUR: Color32 = Color32::from_rgb(224, 175, 104);
 
         self.thumbs.poll();
         let painter = ui.painter().with_clip_rect(area);
-        painter.rect_filled(area, 0.0, BG);
+        painter.rect_filled(area, 0.0, theme::get().background);
         let n = self.scenes.list.len();
         let auto = if self.scenes.gap_override.is_none() { " (auto)" } else { "" };
         let head = format!(
@@ -1410,7 +1406,7 @@ impl App {
             self.files.len(),
             scene::duration(self.scenes.gap()),
         );
-        painter.text(pos2(area.left() + 12.0, area.top() + 15.0), Align2::LEFT_CENTER, head, FontId::monospace(13.0), DIM);
+        painter.text(pos2(area.left() + 12.0, area.top() + 15.0), Align2::LEFT_CENTER, head, FontId::monospace(13.0), theme::get().text_dim);
 
         let grid = Rect::from_min_max(pos2(area.left(), area.top() + 30.0), area.max).shrink2(vec2(10.0, 6.0));
         let cols = ((grid.width() / 230.0).floor() as usize).max(1);
@@ -1458,12 +1454,12 @@ impl App {
             let stack = if r.len() > 1 { 4.0 } else { 0.0 };
             let face = Rect::from_min_max(img.min, img.max - vec2(stack, stack));
             if r.len() > 2 {
-                painter.rect_filled(face.translate(vec2(stack, stack)), 2.0, Color32::from_rgb(44, 46, 56));
+                painter.rect_filled(face.translate(vec2(stack, stack)), 2.0, theme::get().card);
             }
             if r.len() > 1 {
-                painter.rect_filled(face.translate(vec2(stack / 2.0, stack / 2.0)), 2.0, Color32::from_rgb(54, 57, 68));
+                painter.rect_filled(face.translate(vec2(stack / 2.0, stack / 2.0)), 2.0, theme::get().divider);
             }
-            painter.rect_filled(face, 2.0, Color32::from_rgb(34, 36, 44));
+            painter.rect_filled(face, 2.0, theme::get().card);
             if let Some(Ok(t)) = self.thumbs.get(&key_of(self, i)) {
                 let (tw, th) = if swaps_axes(t.orientation) { (t.size[1], t.size[0]) } else { (t.size[0], t.size[1]) };
                 let s = (face.width() / tw as f32).min(face.height() / th as f32);
@@ -1471,20 +1467,20 @@ impl App {
                 paint_image(&painter, &t.tex, rect, t.orientation, face);
             }
             if i == self.scenes.sel {
-                painter.rect_stroke(face.expand(2.0), 3.0, egui::Stroke::new(2.0, SEL), egui::StrokeKind::Outside);
+                painter.rect_stroke(face.expand(2.0), 3.0, egui::Stroke::new(2.0, theme::get().accent), egui::StrokeKind::Outside);
             } else if i == cur_scene {
-                painter.rect_stroke(face.expand(2.0), 3.0, egui::Stroke::new(1.5, CUR), egui::StrokeKind::Outside);
+                painter.rect_stroke(face.expand(2.0), 3.0, egui::Stroke::new(1.5, theme::get().highlight), egui::StrokeKind::Outside);
             }
             let count = if r.len() == 1 { "1 photo".to_string() } else { format!("{} photos", r.len()) };
-            painter.text(pos2(cell.left() + 2.0, img.bottom() + 12.0), Align2::LEFT_CENTER, format!("{:>2}  {count}", i + 1), FontId::monospace(12.0), if i == self.scenes.sel { FG } else { Color32::from_gray(170) });
+            painter.text(pos2(cell.left() + 2.0, img.bottom() + 12.0), Align2::LEFT_CENTER, format!("{:>2}  {count}", i + 1), FontId::monospace(12.0), if i == self.scenes.sel { theme::get().text } else { theme::get().text_mid });
             if let (Some(a), Some(b)) = (self.scenes.times[r.start], self.scenes.times[r.end - 1]) {
                 let span = if r.len() > 1 { format!("{}–{} · {}", scene::clock(a), scene::clock(b), scene::duration(b - a)) } else { scene::clock(a) };
-                painter.text(pos2(cell.left() + 2.0, img.bottom() + 27.0), Align2::LEFT_CENTER, span, FontId::monospace(11.0), DIM);
+                painter.text(pos2(cell.left() + 2.0, img.bottom() + 27.0), Align2::LEFT_CENTER, span, FontId::monospace(11.0), theme::get().text_dim);
             }
         }
         if n > last || top > 0 {
             let msg = format!("{}–{} of {n}", first + 1, last);
-            painter.text(pos2(area.right() - 12.0, area.top() + 15.0), Align2::RIGHT_CENTER, msg, FontId::monospace(12.0), DIM);
+            painter.text(pos2(area.right() - 12.0, area.top() + 15.0), Align2::RIGHT_CENTER, msg, FontId::monospace(12.0), theme::get().text_dim);
         }
         self.thumbs.request(wanted);
 
@@ -1512,10 +1508,10 @@ impl App {
             ),
         };
         let font = FontId::monospace(15.0);
-        let galley = painter.layout_no_wrap(text, font, Color32::WHITE);
+        let galley = painter.layout_no_wrap(text, font, theme::get().text);
         let r = Rect::from_center_size(area.center(), galley.size() + vec2(48.0, 40.0));
         painter.rect_filled(r, 8.0, Color32::from_black_alpha(225));
-        painter.galley(r.min + vec2(24.0, 20.0), galley, Color32::WHITE);
+        painter.galley(r.min + vec2(24.0, 20.0), galley, theme::get().text);
     }
 }
 

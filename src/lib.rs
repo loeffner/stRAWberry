@@ -5,3 +5,4 @@ pub mod folder;
 pub mod preview;
 pub mod raw;
 pub mod scene;
+pub mod theme;

@@ -13,6 +13,7 @@ use eframe::egui::{
 
 use strawberry::decode::{self, Level};
 use strawberry::preview::is_raw;
+use strawberry::theme;
 
 use crate::app::paint_image;
 
@@ -27,14 +28,6 @@ const RATIO_FILE: [f32; 3] = [1.0, 2.0, 6.0];
 const GRID_CELL: f32 = 190.0;
 pub(crate) const GRID_PX: u32 = 384;
 
-const BG: Color32 = Color32::from_rgb(24, 25, 30);
-const FG: Color32 = Color32::from_rgb(205, 208, 214);
-const DIM: Color32 = Color32::from_rgb(120, 124, 134);
-const DIR: Color32 = Color32::from_rgb(122, 162, 247);
-const RAW: Color32 = Color32::from_rgb(224, 175, 104);
-const SEL_BG: Color32 = Color32::from_rgb(122, 162, 247);
-const SEL_FG: Color32 = Color32::from_rgb(24, 25, 30);
-const PARENT_SEL_BG: Color32 = Color32::from_rgb(52, 56, 70);
 
 #[derive(Clone)]
 struct Item {
@@ -407,7 +400,7 @@ impl Browser {
         let font = FontId::monospace(11.0);
         let inner = rect.shrink(10.0);
         if raws.is_empty() {
-            painter.text(inner.left_top(), Align2::LEFT_TOP, "no raw files", FontId::monospace(13.0), DIM);
+            painter.text(inner.left_top(), Align2::LEFT_TOP, "no raw files", FontId::monospace(13.0), theme::get().text_dim);
             self.grid_capacity = 0;
             return None;
         }
@@ -439,10 +432,10 @@ impl Browser {
                     paint_image(&painter, &t.tex, r, t.orientation, c);
                 }
                 Some(Err(_)) => {
-                    painter.rect_filled(img_area, 2.0, Color32::from_rgb(40, 30, 32));
+                    painter.rect_filled(img_area, 2.0, theme::get().card);
                 }
                 None => {
-                    painter.rect_filled(img_area, 2.0, Color32::from_rgb(34, 36, 44));
+                    painter.rect_filled(img_area, 2.0, theme::get().card);
                 }
             }
             painter.text(
@@ -450,13 +443,13 @@ impl Browser {
                 Align2::CENTER_CENTER,
                 &item.name,
                 font.clone(),
-                DIM,
+                theme::get().text_dim,
             );
         }
         if shown < raws.len() {
             let c = cell(shown).shrink(4.0);
-            painter.rect_filled(c, 2.0, Color32::from_rgb(34, 36, 44));
-            painter.text(c.center(), Align2::CENTER_CENTER, format!("+{}", raws.len() - shown), FontId::monospace(16.0), DIM);
+            painter.rect_filled(c, 2.0, theme::get().card);
+            painter.text(c.center(), Align2::CENTER_CENTER, format!("+{}", raws.len() - shown), FontId::monospace(16.0), theme::get().text_dim);
         }
 
         // Click a thumbnail: cull that folder from this photo.
@@ -488,7 +481,7 @@ impl Browser {
         self.thumbs.poll();
         let area = ctx.content_rect();
         let painter = ui.painter().clone();
-        painter.rect_filled(area, 0.0, BG);
+        painter.rect_filled(area, 0.0, theme::get().background);
 
         // Header: current directory, ~ for home.
         let header = Rect::from_min_size(area.min, vec2(area.width(), HEADER_H));
@@ -498,7 +491,7 @@ impl Browser {
             Align2::LEFT_CENTER,
             pretty_path(&self.cwd),
             FontId::monospace(14.0),
-            DIR,
+            theme::get().accent,
         );
 
         let body = Rect::from_min_max(pos2(area.left(), header.bottom()), pos2(area.right(), area.bottom() - FOOTER_H));
@@ -517,7 +510,7 @@ impl Browser {
         }
         let (c0, c1, c2) = (cols[0], cols[1], cols[2]);
         for c in &cols[..cols.len() - 1] {
-            painter.vline(c.right(), body.y_range(), egui::Stroke::new(1.0, Color32::from_rgb(45, 48, 58)));
+            painter.vline(c.right(), body.y_range(), egui::Stroke::new(1.0, theme::get().divider));
         }
         let rows = (body.height() / ROW_H).floor().max(1.0) as usize;
         let ppp = ctx.pixels_per_point();
@@ -530,7 +523,7 @@ impl Browser {
             let l = self.listing(&parent).clone();
             let sel = name.and_then(|n| l.items.iter().position(|i| i.name == n));
             let off = centered_offset(sel.unwrap_or(0), l.items.len(), rows);
-            draw_list(&painter, c0, &l, sel, off, PARENT_SEL_BG, false);
+            draw_list(&painter, c0, &l, sel, off, theme::get().card, false);
         }
 
         // Current column; keep the cursor in view with a little padding.
@@ -542,7 +535,7 @@ impl Browser {
             self.offset = (self.cursor + pad + 1).saturating_sub(rows);
         }
         self.offset = self.offset.min(n.saturating_sub(rows));
-        draw_list(&painter, c1, &self.cur, Some(self.cursor), self.offset, SEL_BG, true);
+        draw_list(&painter, c1, &self.cur, Some(self.cursor), self.offset, theme::get().accent, true);
 
         // Preview column(s).
         let mut action = Action::None;
@@ -551,7 +544,7 @@ impl Browser {
             if item.is_dir {
                 let l = self.listing(&item.path).clone();
                 let sel = self.remembered.get(&item.path).and_then(|n| l.items.iter().position(|i| &i.name == n));
-                draw_list(&painter, c2, &l, sel, centered_offset(sel.unwrap_or(0), l.items.len(), rows), PARENT_SEL_BG, false);
+                draw_list(&painter, c2, &l, sel, centered_offset(sel.unwrap_or(0), l.items.len(), rows), theme::get().card, false);
                 // Fourth column: a grid of the folder's photos. Click one to cull from it.
                 let raws: Vec<Item> = l.items.iter().filter(|i| i.is_raw).cloned().collect();
                 let grid = cols[3];
@@ -580,18 +573,18 @@ impl Browser {
                         paint_image(&painter, &t.tex, r, t.orientation, c2);
                         let (fw, fh) = if swap { (t.full[1], t.full[0]) } else { (t.full[0], t.full[1]) };
                         let info = format!("{fw} x {fh}   {}", human_size(item.size));
-                        painter.text(pos2(r.left(), r.bottom() + 12.0), Align2::LEFT_TOP, info, font.clone(), DIM);
+                        painter.text(pos2(r.left(), r.bottom() + 12.0), Align2::LEFT_TOP, info, font.clone(), theme::get().text_dim);
                     }
                     Some(Err(e)) => {
-                        painter.text(inner.left_top(), Align2::LEFT_TOP, e, font.clone(), Color32::LIGHT_RED);
+                        painter.text(inner.left_top(), Align2::LEFT_TOP, e, font.clone(), theme::get().danger);
                     }
                     None => {
-                        painter.text(inner.left_top(), Align2::LEFT_TOP, "loading…", font.clone(), DIM);
+                        painter.text(inner.left_top(), Align2::LEFT_TOP, "loading…", font.clone(), theme::get().text_dim);
                     }
                 }
             } else {
                 let info = format!("{}\n\n{}", item.name, human_size(item.size));
-                painter.text(inner.left_top(), Align2::LEFT_TOP, info, font.clone(), DIM);
+                painter.text(inner.left_top(), Align2::LEFT_TOP, info, font.clone(), theme::get().text_dim);
             }
         }
         // Grid thumbnails of the neighbouring folders, so moving through a
@@ -640,7 +633,7 @@ impl Browser {
 
         // Footer: find prompt or selection info; position on the right.
         let footer = Rect::from_min_max(pos2(area.left(), area.bottom() - FOOTER_H), area.max);
-        painter.rect_filled(footer, 0.0, Color32::from_rgb(32, 34, 42));
+        painter.rect_filled(footer, 0.0, theme::get().panel);
         let left = match &self.find {
             Some(f) => format!("Find: {}▏", f.query),
             None => match self.selected() {
@@ -655,14 +648,14 @@ impl Browser {
             right.push_str(&format!("{raws} raw   "));
         }
         right.push_str(&format!("{}/{}   ? help", if n == 0 { 0 } else { self.cursor + 1 }, n));
-        painter.text(pos2(footer.left() + 10.0, footer.center().y), Align2::LEFT_CENTER, left, font.clone(), FG);
-        painter.text(pos2(footer.right() - 10.0, footer.center().y), Align2::RIGHT_CENTER, right, font.clone(), DIM);
+        painter.text(pos2(footer.left() + 10.0, footer.center().y), Align2::LEFT_CENTER, left, font.clone(), theme::get().text);
+        painter.text(pos2(footer.right() - 10.0, footer.center().y), Align2::RIGHT_CENTER, right, font.clone(), theme::get().text_dim);
 
         if self.help {
-            let galley = painter.layout_no_wrap(HELP.into(), FontId::monospace(15.0), Color32::WHITE);
+            let galley = painter.layout_no_wrap(HELP.into(), FontId::monospace(15.0), theme::get().text);
             let r = Rect::from_center_size(area.center(), galley.size() + vec2(48.0, 40.0));
             painter.rect_filled(r, 8.0, Color32::from_black_alpha(235));
-            painter.galley(r.min + vec2(24.0, 20.0), galley, Color32::WHITE);
+            painter.galley(r.min + vec2(24.0, 20.0), galley, theme::get().text);
         }
         action
     }
@@ -697,11 +690,11 @@ fn draw_list(
     let painter = painter.with_clip_rect(rect);
     let font = FontId::monospace(13.0);
     if let Some(e) = &l.error {
-        painter.text(rect.left_top() + vec2(10.0, 6.0), Align2::LEFT_TOP, e, font, Color32::LIGHT_RED);
+        painter.text(rect.left_top() + vec2(10.0, 6.0), Align2::LEFT_TOP, e, font, theme::get().danger);
         return;
     }
     if l.items.is_empty() {
-        painter.text(rect.left_top() + vec2(10.0, 6.0), Align2::LEFT_TOP, "empty", font, DIM);
+        painter.text(rect.left_top() + vec2(10.0, 6.0), Align2::LEFT_TOP, "empty", font, theme::get().text_dim);
         return;
     }
     let rows = (rect.height() / ROW_H).ceil() as usize;
@@ -712,16 +705,16 @@ fn draw_list(
             painter.rect_filled(r.shrink2(vec2(4.0, 1.0)), 3.0, sel_bg);
         }
         let color = match () {
-            _ if selected && sel_bg == SEL_BG => SEL_FG,
-            _ if item.is_dir => DIR,
-            _ if item.is_raw => RAW,
-            _ if item.name.starts_with('.') => DIM,
-            _ => FG,
+            _ if selected && sel_bg == theme::get().accent => theme::get().background,
+            _ if item.is_dir => theme::get().accent,
+            _ if item.is_raw => theme::get().highlight,
+            _ if item.name.starts_with('.') => theme::get().text_dim,
+            _ => theme::get().text,
         };
         let icon = if item.is_dir { "▸ " } else if item.is_raw { "◆ " } else { "  " };
         painter.text(pos2(r.left() + 10.0, r.center().y), Align2::LEFT_CENTER, format!("{icon}{}", item.name), font.clone(), color);
         if sizes && !item.is_dir {
-            let c = if selected { SEL_FG } else { DIM };
+            let c = if selected { theme::get().background } else { theme::get().text_dim };
             painter.text(pos2(r.right() - 10.0, r.center().y), Align2::RIGHT_CENTER, human_size(item.size), font.clone(), c);
         }
     }
